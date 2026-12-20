@@ -81,6 +81,7 @@ final class CaptureController: ObservableObject {
   private var captureTask: Task<Void, Never>?
   private var snapRequested = false
   private var targetApplication: NSRunningApplication?
+  private var isRecordingShortcut = false
 
   init(store: SettingsStore = SettingsStore()) {
     self.store = store
@@ -135,6 +136,16 @@ final class CaptureController: ObservableObject {
     update { $0.shortcut = combo }
   }
 
+  func setShortcutRecording(_ recording: Bool) {
+    guard recording != isRecordingShortcut else { return }
+    isRecordingShortcut = recording
+    if recording {
+      hotKey?.unregister()
+    } else {
+      registerHotKey(settings.shortcut)
+    }
+  }
+
   private func update(_ change: (inout SnapPasteSettings) -> Void) {
     var next = settings
     change(&next)
@@ -143,7 +154,7 @@ final class CaptureController: ObservableObject {
     let shortcutChanged = next.shortcut != settings.shortcut
     settings = next
     store.save(next)
-    if shortcutChanged {
+    if shortcutChanged && !isRecordingShortcut {
       registerHotKey(next.shortcut)
     }
   }

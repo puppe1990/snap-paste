@@ -193,4 +193,14 @@ private final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegat
     completion(
       .failure(CameraServiceError.captureFailed(reason: "The camera returned an empty photo.")))
   }
+
+  func photoOutput(
+    _ output: AVCapturePhotoOutput,
+    didFinishCaptureFor resolvedSettings: AVCaptureResolvedPhotoSettings,
+    error: Error?
+  ) {
+    guard let error, !finished else { return }
+    finished = true
+    completion(.failure(CameraServiceError.captureFailed(reason: error.localizedDescription)))
+  }
 }

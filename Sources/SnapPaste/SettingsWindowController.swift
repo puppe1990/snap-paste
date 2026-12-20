@@ -21,9 +21,11 @@ final class SettingsWindowController: NSObject {
 
   private func buildWindow() {
     guard let controller else { return }
+    let size = NSSize(width: 480, height: 500)
     let host = NSHostingView(rootView: SettingsView(controller: controller))
+    host.frame = NSRect(origin: .zero, size: size)
     let window = NSWindow(
-      contentRect: NSRect(x: 0, y: 0, width: 480, height: 500),
+      contentRect: NSRect(origin: .zero, size: size),
       styleMask: [.titled, .closable, .miniaturizable],
       backing: .buffered,
       defer: false

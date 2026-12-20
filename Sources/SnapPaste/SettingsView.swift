@@ -15,9 +15,15 @@ struct SettingsView: View {
     Form {
       Section("Shortcut") {
         LabeledContent("Take photo") {
-          ShortcutRecorderView(combo: controller.settings.shortcut) { combo in
-            controller.setShortcut(combo)
-          }
+          ShortcutRecorderView(
+            combo: controller.settings.shortcut,
+            onRecord: { combo in
+              controller.setShortcut(combo)
+            },
+            onRecordingChanged: { recording in
+              controller.setShortcutRecording(recording)
+            }
+          )
         }
         if let issue = controller.shortcutIssue {
           Text(issue)
@@ -81,7 +87,7 @@ struct SettingsView: View {
       }
     }
     .formStyle(.grouped)
-    .frame(width: 480, height: 480)
+    .frame(width: 480, height: 500)
     .onAppear { refresh() }
     .onReceive(
       NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)

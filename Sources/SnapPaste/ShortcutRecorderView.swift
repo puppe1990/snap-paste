@@ -52,6 +52,7 @@ private final class ShortcutRecorderModel: ObservableObject {
 struct ShortcutRecorderView: View {
   let combo: KeyCombo
   let onRecord: (KeyCombo) -> Void
+  let onRecordingChanged: (Bool) -> Void
   @StateObject private var model = ShortcutRecorderModel()
 
   var body: some View {
@@ -73,6 +74,12 @@ struct ShortcutRecorderView: View {
           .foregroundStyle(model.hint == nil ? Color.secondary : Color.red)
       }
     }
-    .onDisappear { model.stop() }
+    .onChange(of: model.isRecording) { _, recording in
+      onRecordingChanged(recording)
+    }
+    .onDisappear {
+      model.stop()
+      onRecordingChanged(false)
+    }
   }
 }
