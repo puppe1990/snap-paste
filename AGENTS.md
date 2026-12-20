@@ -37,6 +37,7 @@ macOS 14+ SwiftUI menu-bar app: a global hotkey takes a webcam photo, copies it 
 ## Conventions & invariants
 
 - Keep core Foundation/CoreGraphics only; AppKit/Carbon/AVFoundation stay in the app target.
+- The default shortcut is Option-Command-C (`⌥⌘C`, key code 0x08): easy to chord, never produces a text character, and does not collide with Handy's Option-Space.
 - The preview panel must stay non-activating: it must never steal focus from the app that will receive ⌘V.
 - `CameraService` is `@unchecked Sendable` because session mutation is serialized on `sessionQueue`; the preview layer reads `session` on main.
 - Paste requires Accessibility. `SystemPermissions.promptForAccessibilityIfNeeded()` runs at launch so SnapPaste shows up in the Accessibility list; failed paste opens that settings pane and keeps the photo on the clipboard.

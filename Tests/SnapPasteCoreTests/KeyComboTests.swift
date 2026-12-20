@@ -5,14 +5,14 @@ import Testing
 
 @Suite("KeyCombo")
 struct KeyComboTests {
-  @Test("default shortcut is shift-command-6 and valid")
+  @Test("default shortcut is option-command-C and valid")
   func defaultShortcut() {
     let combo = KeyCombo.defaultShortcut
-    #expect(combo.keyCode == UInt32(kVK_ANSI_6))
-    #expect(combo.command && combo.shift)
-    #expect(!combo.option && !combo.control)
+    #expect(combo.keyCode == UInt32(kVK_ANSI_C))
+    #expect(combo.command && combo.option)
+    #expect(!combo.shift && !combo.control)
     #expect(combo.isValid)
-    #expect(combo.displayString == "⇧⌘6")
+    #expect(combo.displayString == "⌥⌘C")
   }
 
   @Test("display string follows control-option-shift-command order")

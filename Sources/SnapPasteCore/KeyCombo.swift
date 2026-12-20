@@ -21,9 +21,10 @@ public struct KeyCombo: Codable, Equatable, Hashable {
     self.shift = shift
   }
 
-  /// Defaults to Shift-Command-6, next to the macOS screenshot shortcuts.
+  /// Defaults to Option-Command-C: comfortable to press, never types an accent character,
+  /// and leaves Handy's Option-Space untouched. Key code 0x08 is kVK_ANSI_C.
   public static let defaultShortcut = KeyCombo(
-    keyCode: 0x16, command: true, shift: true)
+    keyCode: 0x08, command: true, option: true)
 
   public var hasModifier: Bool { command || option || control || shift }
 
