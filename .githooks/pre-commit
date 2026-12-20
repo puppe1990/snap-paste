@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+swift format lint --strict --recursive Sources Tests scripts/make-icon.swift Package.swift
+swift test

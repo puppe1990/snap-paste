@@ -1,0 +1,77 @@
+# SnapPaste
+
+A tiny macOS menu-bar app: press a global shortcut, your Mac camera takes a photo after a short countdown, and the picture is copied to the clipboard and pasted into whatever app you were typing in.
+
+Think of it as a camera version of push-to-talk: **⇧⌘6 → smile → ⌘V happens for you.**
+
+[![CI](https://github.com/puppe1990/snap-paste/actions/workflows/ci.yml/badge.svg)](https://github.com/puppe1990/snap-paste/actions/workflows/ci.yml)
+
+## Requirements
+
+- macOS 14 (Sonoma) or later
+- Swift 6 toolchain (`swift --version`); Command Line Tools are enough, Xcode is optional
+
+## Build & run
+
+```bash
+swift test                 # test suite (Swift Testing + Fakery)
+scripts/build-app.sh       # builds dist/SnapPaste.app
+open dist/SnapPaste.app    # launches the menu-bar app
+```
+
+To install, copy `dist/SnapPaste.app` into `/Applications`. The bundle is ad-hoc signed; after a rebuild macOS may ask for Camera/Accessibility permission again.
+
+## Usage
+
+1. Press **⇧⌘6** anywhere (configurable in Settings).
+2. A small floating preview appears with the live camera while a countdown runs (default 1 s).
+3. When the countdown ends, the photo is captured, the preview closes, and the PNG is pasted into the app you were typing in. Press the shortcut again during the countdown to snap immediately.
+4. The menu-bar icon menu has `Take Photo`, `Cancel Capture`, `Settings…` and `Quit SnapPaste`.
+
+The first launch asks for **Accessibility** access (needed to send ⌘V to the frontmost app) and the first photo asks for **Camera** access. Settings shows both permission states and buttons that open the matching panes in System Settings.
+
+### Settings
+
+- Record a new global shortcut (needs a modifier, or a function key). Esc cancels recording.
+- Pick a camera (default: built-in first) and refresh the device list.
+- Countdown: off, 0.5 s … 5 s.
+- Mirror the photo horizontally (on by default, matching the preview).
+- Permission status and shortcuts to the Camera / Accessibility panes.
+
+Settings are stored as JSON in `UserDefaults` under `snapPaste.settings`.
+
+## How it works
+
+```
+Carbon global hotkey ──► CaptureController
+                            ├─ non-activating NSPanel + SwiftUI preview
+                            ├─ AVCaptureSession / AVCapturePhotoOutput
+                            ├─ ImagePipeline (CoreGraphics mirror + ImageIO PNG)
+                            ├─ NSPasteboard (.png)
+                            └─ CGEvent ⌘V (Accessibility)
+```
+
+- `Sources/SnapPasteCore` is UI-free logic: shortcut model, settings, camera selection, countdown math, image pipeline, paste flow.
+- `Sources/SnapPaste` is the SwiftUI/AppKit shell: menu bar, settings window, hotkey, camera, preview panel and paste dispatcher.
+
+## Tests
+
+```bash
+swift test
+```
+
+Built with Swift Testing; fixtures use [Fakery](https://github.com/vadymmarkov/Fakery) and a seeded SplitMix64 generator for property-style checks (random shortcuts, countdown values, camera lists and images). Tests never touch the real camera, the general pasteboard or Accessibility — they use fakes and a private named pasteboard.
+
+Full local gate:
+
+```bash
+scripts/verify.sh
+```
+
+Runs `swift format lint --strict`, `swift test`, and builds the app bundle.
+
+## Notes & limitations
+
+- Not sandboxed and not App Store ready; it is a local menu-bar utility.
+- Screen recording is not needed; the preview uses `AVCaptureVideoPreviewLayer`.
+- External USB cameras and Continuity Camera are listed when connected; the `.photo` session preset falls back to `.high`.
