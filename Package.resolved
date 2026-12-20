@@ -1,0 +1,15 @@
+{
+  "originHash" : "68a5d4a366400c4cc61194bff9d4b91bf4f2903c1d08ca819c378ad80d9e2b40",
+  "pins" : [
+    {
+      "identity" : "fakery",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/vadymmarkov/Fakery",
+      "state" : {
+        "revision" : "71cb3bf36a808534659d1248780c2bf3c4c4fc91",
+        "version" : "5.1.0"
+      }
+    }
+  ],
+  "version" : 3
+}
