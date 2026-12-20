@@ -36,6 +36,22 @@ struct AlertContent: Equatable {
         string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera")
       return
     }
+    if let failure = error as? PhotoSaveFailure {
+      switch failure {
+      case .imagePreparationFailed(let reason):
+        title = "Couldn't prepare the photo"
+        message = reason
+      case .fileWriteFailed(let reason):
+        title = "Couldn't save the photo"
+        message = reason
+      case .pathCopyFailed(let path):
+        title = "Photo saved, but the path wasn't copied"
+        message =
+          "The photo was saved to \(path), but the clipboard rejected its path. Copy it manually."
+      }
+      settingsURL = nil
+      return
+    }
     if let failure = error as? PhotoPasteFailure {
       switch failure {
       case .pasteNotPermitted:
@@ -74,6 +90,8 @@ final class CaptureController: ObservableObject {
 
   private let store: SettingsStore
   private let clipboard: PasteboardImageWriter
+  private let textClipboard: PasteboardTextWriter
+  private let photoWriter: DownloadsPhotoWriter
   private let pasteDispatcher: PasteEventDispatcher
   private lazy var previewPanel = PreviewPanelController(controller: self)
   private lazy var settingsWindow = SettingsWindowController(controller: self)
@@ -88,6 +106,8 @@ final class CaptureController: ObservableObject {
     self.settings = store.load()
     self.camera = CameraService()
     self.clipboard = PasteboardImageWriter()
+    self.textClipboard = PasteboardTextWriter()
+    self.photoWriter = DownloadsPhotoWriter()
     self.pasteDispatcher = PasteEventDispatcher()
   }
 
@@ -203,8 +223,15 @@ final class CaptureController: ObservableObject {
     try Task.checkCancellation()
     phase = .capturing
     previewPanel.hide()
-    let flow = PhotoPasteFlow(camera: camera, clipboard: clipboard, paste: pasteDispatcher)
-    try await flow.captureAndPaste(mirrorHorizontally: settings.mirrorPhoto)
+    switch settings.captureAction {
+    case .saveToDownloadsAndCopyPath:
+      let flow = PhotoSaveFlow(
+        camera: camera, fileWriter: photoWriter, clipboard: textClipboard)
+      try await flow.captureAndSave(mirrorHorizontally: settings.mirrorPhoto)
+    case .copyImageAndPaste:
+      let flow = PhotoPasteFlow(camera: camera, clipboard: clipboard, paste: pasteDispatcher)
+      try await flow.captureAndPaste(mirrorHorizontally: settings.mirrorPhoto)
+    }
   }
 
   private func waitForCountdown() async throws {

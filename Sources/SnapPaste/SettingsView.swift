@@ -13,6 +13,18 @@ struct SettingsView: View {
 
   var body: some View {
     Form {
+      Section("After capture") {
+        Picker("Action", selection: controller.binding(\.captureAction)) {
+          Text("Save to ~/Downloads/\(DownloadsPhotoWriter.folderName) and copy path")
+            .tag(CaptureAction.saveToDownloadsAndCopyPath)
+          Text("Copy image and paste (⌘V)")
+            .tag(CaptureAction.copyImageAndPaste)
+        }
+        Text(actionHint)
+          .font(.caption)
+          .foregroundStyle(.secondary)
+      }
+
       Section("Shortcut") {
         LabeledContent("Take photo") {
           ShortcutRecorderView(
@@ -73,7 +85,7 @@ struct SettingsView: View {
           }
         }
         Text(
-          "Accessibility lets SnapPaste press ⌘V in the app you were using. After granting it, take another photo."
+          "Accessibility is only needed for the copy-and-paste option: it lets SnapPaste press ⌘V in the app you were using."
         )
         .font(.caption)
         .foregroundStyle(.secondary)
@@ -87,12 +99,23 @@ struct SettingsView: View {
       }
     }
     .formStyle(.grouped)
-    .frame(width: 480, height: 500)
+    .frame(width: 480, height: 560)
     .onAppear { refresh() }
     .onReceive(
       NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
     ) { _ in
       refresh()
+    }
+  }
+
+  private var actionHint: String {
+    switch controller.settings.captureAction {
+    case .saveToDownloadsAndCopyPath:
+      return
+        "Each photo is saved as a PNG in ~/Downloads/\(DownloadsPhotoWriter.folderName) and its file path is copied to the clipboard."
+    case .copyImageAndPaste:
+      return
+        "The photo is copied to the clipboard and pasted into the app you were using."
     }
   }
 

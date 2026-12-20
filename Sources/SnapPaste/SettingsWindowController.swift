@@ -21,7 +21,7 @@ final class SettingsWindowController: NSObject {
 
   private func buildWindow() {
     guard let controller else { return }
-    let size = NSSize(width: 480, height: 500)
+    let size = NSSize(width: 480, height: 560)
     let host = NSHostingView(rootView: SettingsView(controller: controller))
     host.frame = NSRect(origin: .zero, size: size)
     let window = NSWindow(
