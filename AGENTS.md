@@ -1,6 +1,6 @@
 # SnapPaste
 
-macOS 14+ SwiftUI menu-bar app: a global hotkey takes a webcam photo, copies it as PNG, and pastes (⌘V via CGEvent) into the app you were typing in. Bundle id `com.gestaobem.snap-paste`; public repo `puppe1990/snap-paste`.
+macOS 14+ SwiftUI menu-bar app: a global hotkey takes a webcam photo, saves it to `~/Downloads/SnapPaste/` and copies the file path (default), or optionally copies it as PNG and pastes (⌘V via CGEvent) into the app you were typing in. Bundle id `com.gestaobem.snap-paste`; public repo `puppe1990/snap-paste`.
 
 ## Commands
 
@@ -15,16 +15,20 @@ macOS 14+ SwiftUI menu-bar app: a global hotkey takes a webcam photo, copies it 
 ## Structure
 
 - `Sources/SnapPasteCore/KeyCombo.swift` — shortcut model: Carbon key codes, `displayString` (⌃⌥⇧⌘ order), `carbonModifiers`, `isValid` (needs a modifier or F-key), Codable.
-- `.../SnapPasteSettings.swift` — Codable settings + `sanitized()` (countdown finite 0...5, invalid shortcut → default, blank cameraID → nil).
+- `.../SnapPasteSettings.swift` — Codable settings + `sanitized()` (countdown finite 0...5, invalid shortcut → default, blank cameraID → nil); `captureAction` defaults to `.saveToDownloadsAndCopyPath` when missing or unknown in stored JSON.
 - `.../SettingsStore.swift` — JSON in `UserDefaults` (`snapPaste.settings` default key); corrupt payload → `.standard`.
+- `.../CaptureAction.swift` — capture outcome enum, first option/default: `saveToDownloadsAndCopyPath`, then `copyImageAndPaste`.
 - `.../CameraSelection.swift` — preferred camera ID → built-in → first.
 - `.../CountdownTimeline.swift` — progress clamp + `%.1fs` label (POSIX locale).
 - `.../ImagePipeline.swift` — optional horizontal mirror (CGContext) + PNG encode (ImageIO); errors carry width/height.
 - `.../PhotoPasteFlow.swift` — protocols `PhotoCapturing`, `ClipboardWriting`, `PasteDispatching`, `ImagePreparing`; capture → prepare → clipboard → paste with `Task.checkCancellation()` gates; `PhotoPasteFailure`.
+- `.../PhotoSaveFlow.swift` — protocols `PhotoFileWriting`, `TextClipboardWriting`; capture → prepare → write PNG → copy path with `Task.checkCancellation()` gates; `PhotoSaveFailure`.
+- `.../DownloadsPhotoWriter.swift` — writes `SnapPaste-<yyyy-MM-dd-HHmmss>.png` inside `~/Downloads/SnapPaste` (injectable directory/clock, `-2`/`-3` collision suffixes, `PhotoFileError` carries path); PNG writer.
 - `.../PasteboardImageWriter.swift` — `NSPasteboard` `.png` writer (pasteboard injectable for tests).
+- `.../PasteboardTextWriter.swift` — `NSPasteboard` `.string` writer for the copied file path.
 - `Sources/SnapPaste/SnapPasteApp.swift` — `MenuBarExtra` scene + `MenuBarMenu`.
 - `.../AppDelegate.swift` — accessory activation policy; starts/stops the controller.
-- `.../CaptureController.swift` — capture state machine (warming → countdown → capturing → idle), alerts, settings persistence, hotkey re-registration.
+- `.../CaptureController.swift` — capture state machine (warming → countdown → capturing → idle), switches between `PhotoSaveFlow` and `PhotoPasteFlow` by `captureAction`, alerts, settings persistence, hotkey re-registration.
 - `.../GlobalHotKey.swift` — Carbon `RegisterEventHotKey` + event handler.
 - `.../CameraService.swift` — `AVCaptureSession` / `AVCapturePhotoOutput`; session mutation only on `sessionQueue`.
 - `.../CameraPreviewView.swift` — `AVCaptureVideoPreviewLayer` in `NSViewRepresentable`, mirrored when supported.
@@ -32,7 +36,7 @@ macOS 14+ SwiftUI menu-bar app: a global hotkey takes a webcam photo, copies it 
 - `.../PreviewPanelController.swift` — borderless `.nonactivatingPanel` so focus stays in the target app.
 - `.../PasteEventDispatcher.swift` — `AXIsProcessTrusted` gate + CGEvent ⌘V posted to `.cghidEventTap`.
 - `.../SettingsView.swift`, `.../ShortcutRecorderView.swift`, `.../SettingsWindowController.swift`, `.../SystemPermissions.swift`.
-- `Tests/SnapPasteCoreTests/` — TestSupport (SeededRNG, CGImage/PNG helpers, fakes), KeyComboTests, SettingsTests, CameraSelectionTests, CountdownTimelineTests, ImagePipelineTests, PhotoPasteFlowTests, PasteboardWriterTests.
+- `Tests/SnapPasteCoreTests/` — TestSupport (SeededRNG, CGImage/PNG helpers, fakes), KeyComboTests, SettingsTests, CameraSelectionTests, CountdownTimelineTests, ImagePipelineTests, PhotoPasteFlowTests, PhotoSaveFlowTests, DownloadsPhotoWriterTests, PasteboardWriterTests, PasteboardTextWriterTests.
 
 ## Conventions & invariants
 
@@ -40,8 +44,10 @@ macOS 14+ SwiftUI menu-bar app: a global hotkey takes a webcam photo, copies it 
 - The default shortcut is Option-Command-C (`⌥⌘C`, key code 0x08): easy to chord, never produces a text character, and does not collide with Handy's Option-Space.
 - The preview panel must stay non-activating: it must never steal focus from the app that will receive ⌘V.
 - `CameraService` is `@unchecked Sendable` because session mutation is serialized on `sessionQueue`; the preview layer reads `session` on main.
+- The default capture action is `saveToDownloadsAndCopyPath`: save the PNG under `~/Downloads/SnapPaste/`, then copy the absolute path to the clipboard (no ⌘V). `copyImageAndPaste` stays available as the second option in Settings.
 - Paste requires Accessibility. `SystemPermissions.promptForAccessibilityIfNeeded()` runs at launch so SnapPaste shows up in the Accessibility list; failed paste opens that settings pane and keeps the photo on the clipboard.
-- Pasteboard writes clear contents first and store `.png`.
+- Pasteboard writes clear contents first; image writes store `.png`, path writes store `.string`.
+- Legacy settings JSON without `captureAction` must keep decoding the other fields and default to `.saveToDownloadsAndCopyPath`.
 - Settings changes save sanitized values and re-register the hotkey only when the shortcut changed; a failed registration keeps the previous hotkey and sets `shortcutIssue`.
 - Errors include offending values (camera name, dimensions, byte count) and the next action.
 - Format with `swift format --in-place --recursive Sources Tests Package.swift`; lint with `swift format lint --strict --recursive Sources Tests Package.swift`.

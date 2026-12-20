@@ -13,6 +13,13 @@ struct SettingsTests {
     #expect(settings.cameraID == nil)
     #expect(settings.countdown == 1.0)
     #expect(settings.mirrorPhoto)
+    #expect(settings.captureAction == .saveToDownloadsAndCopyPath)
+  }
+
+  @Test("capture actions expose the save-and-copy-path option first")
+  func actionOrder() {
+    #expect(CaptureAction.allCases.first == .saveToDownloadsAndCopyPath)
+    #expect(CaptureAction.allCases == [.saveToDownloadsAndCopyPath, .copyImageAndPaste])
   }
 
   @Test("sanitize clamps countdown and rejects invalid shortcuts")
@@ -71,7 +78,8 @@ struct SettingsTests {
       shortcut: KeyCombo(keyCode: UInt32(kVK_ANSI_P), command: true, option: true),
       cameraID: "cam-\(faker.internet.username())",
       countdown: 0.5,
-      mirrorPhoto: false
+      mirrorPhoto: false,
+      captureAction: .copyImageAndPaste
     )
     store.save(custom)
     #expect(store.load() == custom)
@@ -80,6 +88,50 @@ struct SettingsTests {
     wild.countdown = 42
     store.save(wild)
     #expect(store.load().countdown == 5)
+    #expect(store.load().captureAction == .copyImageAndPaste)
+  }
+
+  @Test("legacy payload without captureAction keeps settings and defaults to save mode")
+  func legacyPayload() throws {
+    let suiteName = "snap-paste.tests.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suiteName)!
+    defer { defaults.removePersistentDomain(forName: suiteName) }
+    let key = "legacy.\(UUID().uuidString)"
+    let legacy = """
+      {"shortcut":{"keyCode":35,"command":true,"option":false,"control":true,"shift":false},\
+      "cameraID":"cam-legacy","countdown":2.5,"mirrorPhoto":false}
+      """
+    defaults.set(Data(legacy.utf8), forKey: key)
+    let store = SettingsStore(defaults: defaults, storageKey: key)
+
+    let loaded = store.load()
+
+    #expect(
+      loaded.shortcut
+        == KeyCombo(keyCode: UInt32(kVK_ANSI_P), command: true, control: true))
+    #expect(loaded.cameraID == "cam-legacy")
+    #expect(loaded.countdown == 2.5)
+    #expect(!loaded.mirrorPhoto)
+    #expect(loaded.captureAction == .saveToDownloadsAndCopyPath)
+  }
+
+  @Test("unknown captureAction falls back to save mode without dropping other fields")
+  func unknownCaptureAction() {
+    let suiteName = "snap-paste.tests.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suiteName)!
+    defer { defaults.removePersistentDomain(forName: suiteName) }
+    let key = "unknown.\(UUID().uuidString)"
+    let payload = """
+      {"shortcut":{"keyCode":8,"command":true,"option":true,"control":false,"shift":false},\
+      "countdown":1.5,"mirrorPhoto":true,"captureAction":"futureMode"}
+      """
+    defaults.set(Data(payload.utf8), forKey: key)
+    let store = SettingsStore(defaults: defaults, storageKey: key)
+
+    let loaded = store.load()
+
+    #expect(loaded.countdown == 1.5)
+    #expect(loaded.captureAction == .saveToDownloadsAndCopyPath)
   }
 
   @Test("corrupt stored payload falls back to standard defaults")
