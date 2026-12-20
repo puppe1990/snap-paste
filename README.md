@@ -15,11 +15,14 @@ Think of it as a camera version of push-to-talk: **⇧⌘6 → smile → ⌘V ha
 
 ```bash
 swift test                 # test suite (Swift Testing + Fakery)
-scripts/build-app.sh       # builds dist/SnapPaste.app
-open dist/SnapPaste.app    # launches the menu-bar app
+scripts/build-app.sh       # builds .dist/SnapPaste.app
+scripts/install-app.sh     # builds and installs /Applications/SnapPaste.app
+open /Applications/SnapPaste.app
 ```
 
-To install, copy `dist/SnapPaste.app` into `/Applications`. The bundle is ad-hoc signed; after a rebuild macOS may ask for Camera/Accessibility permission again.
+`scripts/install-app.sh` copies the bundle to `/Applications` (or `~/Applications` when `/Applications` is not writable), registers it with LaunchServices and asks Spotlight to index it, so `SnapPaste` shows up in Spotlight and Launchpad. The local build lives in the hidden `.dist/` folder so it does not show up as a duplicate in Spotlight.
+
+The bundle is ad-hoc signed; after a rebuild macOS may ask for Camera/Accessibility permission again.
 
 ## Usage
 

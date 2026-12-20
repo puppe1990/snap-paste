@@ -1,4 +1,4 @@
 .build/
 .swiftpm/
-dist/
+.dist/
 .DS_Store

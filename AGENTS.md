@@ -5,11 +5,12 @@ macOS 14+ SwiftUI menu-bar app: a global hotkey takes a webcam photo, copies it 
 ## Commands
 
 - `swift test` — Swift Testing suite.
-- `scripts/verify.sh` — format lint + tests + release app bundle (`dist/SnapPaste.app`).
-- `scripts/build-app.sh [debug|release]` — builds `dist/SnapPaste.app`; Info.plist is generated in-script and the bundle is ad-hoc signed.
+- `scripts/verify.sh` — format lint + tests + release app bundle (`.dist/SnapPaste.app`).
+- `scripts/build-app.sh [debug|release]` — builds `.dist/SnapPaste.app`; Info.plist is generated in-script and the bundle is ad-hoc signed. The hidden `.dist/` location keeps the local build out of Spotlight.
+- `scripts/install-app.sh [debug|release]` — builds, `ditto`s the bundle to `/Applications/SnapPaste.app` (fallback `~/Applications`), registers with `lsregister -f` and runs `mdimport` so Spotlight/Launchpad find it.
 - `scripts/make-icon.sh` — re-renders `Resources/AppIcon.icns` (AppKit, SF Symbol `camera.viewfinder` over a coral gradient).
 - `scripts/install-hooks.sh` — sets `core.hooksPath=.githooks`.
-- `open dist/SnapPaste.app` — launch; quit from the menu-bar menu.
+- `open /Applications/SnapPaste.app` — launch the installed app; quit from the menu-bar menu.
 
 ## Structure
 
@@ -49,7 +50,7 @@ macOS 14+ SwiftUI menu-bar app: a global hotkey takes a webcam photo, copies it 
 - `swift test` only — Swift Testing (`import Testing`); XCTest is not available with CLT-only toolchains.
 - Fixtures: Fakery (`en-US`) for realistic names/ids/phrases; seeded `SeededRNG` (SplitMix64) for deterministic property tests.
 - Never touch the real camera, `.general` pasteboard, Accessibility APIs, or register a real global hotkey in tests. Use spies/fakes; the pasteboard test uses `NSPasteboard(name:)` + `releaseGlobally()`.
-- Launch smoke test without the system Accessibility prompt: `SNAPPASTE_SKIP_ACCESSIBILITY_PROMPT=1 dist/SnapPaste.app/Contents/MacOS/SnapPaste` (skip the prompt, start the controller, kill after a couple of seconds).
+- Launch smoke test without the system Accessibility prompt: `SNAPPASTE_SKIP_ACCESSIBILITY_PROMPT=1 .dist/SnapPaste.app/Contents/MacOS/SnapPaste` (skip the prompt, start the controller, kill after a couple of seconds).
 - New core functions get tests; bug fixes get a regression test.
 
 ## Boundaries

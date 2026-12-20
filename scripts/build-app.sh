@@ -7,7 +7,7 @@ CONFIGURATION="${1:-release}"
 APP_NAME="SnapPaste"
 BUNDLE_ID="com.gestaobem.snap-paste"
 VERSION="1.0.0"
-APP_DIR="dist/$APP_NAME.app"
+APP_DIR=".dist/$APP_NAME.app"
 
 echo "Building $APP_NAME ($CONFIGURATION)…"
 swift build -c "$CONFIGURATION"
@@ -19,7 +19,7 @@ if [[ ! -x "$BIN_PATH" ]]; then
 fi
 
 rm -rf "$APP_DIR"
-mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources"
+mkdir -p .dist "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources"
 cp "$BIN_PATH" "$APP_DIR/Contents/MacOS/$APP_NAME"
 
 ICON_ENTRY=""
